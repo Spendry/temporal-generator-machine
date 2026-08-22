@@ -14,8 +14,8 @@ No opcodes, no decoder, no program counter, no instruction cache. A conventional
 spends roughly ten to twenty times the energy of an integer add on the fetch, decode,
 and control that surround it; this design pays that bill once, at configuration, and
 nothing in the steady state. At equal transistor budget the result is **about 46x the
-multiply-accumulate throughput of an AVX-512 core** — which is the honest way to state
-it, because per *core* the same comparison goes the other way. Part 6.3 of the paper
+multiply-accumulate throughput of an AVX-512 core**. That is the honest way to state it,
+because per *core* the same comparison goes the other way. Part 6.3 of the paper
 gives both directions and says which to trust.
 
 **Read the paper: [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md)**
@@ -24,7 +24,7 @@ gives both directions and says which to trust.
 
 | Document | What it is |
 |---|---|
-| [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md) | **The paper.** Self-contained; all source reproduced in Part 12. |
+| [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md) | **The paper.** The whole argument, the evidence standard, and the error log. |
 | [tgm0r-build-guide.md](docs/tgm0r-build-guide.md) | **Start here to build.** Three tracks, walkthroughs, shopping list. |
 | [tgm0r-energy-measurement.md](docs/tgm0r-energy-measurement.md) | Five ways to measure energy, and which one fails. |
 | [tgm-v09-worklog.md](docs/tgm-v09-worklog.md) | Unedited development log, all 23 versions. |
@@ -78,7 +78,7 @@ below are the whole of Part 6.2.
 | `sim/legacy.py` | Recovered mechanisms: self-healing scrub, defect remap, constant store | 6/6 |
 | `versions/v8test.py` | Explanatory one-cell model | 12/12 |
 | `versions/regress.py` | Historical regression across versions | 15/15 |
-| `versions/collatz.py` | Collatz against true trajectory length | 5/6 — 871 overflows 16-bit, exact at 24-bit |
+| `versions/collatz.py` | Collatz against true trajectory length | 5/6 (871 overflows 16-bit, exact at 24-bit) |
 
 ### Where things live
 
@@ -96,8 +96,8 @@ Run scripts from the repo root; each resolves its own imports.
 
 Functional simulator, two levels of RTL verified in simulation, gate counts from
 synthesis. **Every performance ratio in the paper divides a simulator number by a number
-the author chose**, and Part 6.1 lists exactly which figures are asserted rather than
-measured — every energy figure and every von Neumann baseline among them.
+the author chose**, and Part 6.1 lists which figures are asserted rather than
+measured, including every energy figure and every von Neumann baseline.
 
 One claim has been measured directly: synthesising both lane variants to gates gives a
 2.52x area ratio at 32-bit width. The paper is explicit that this is a per-lane *area*

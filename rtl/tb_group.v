@@ -1,178 +1,102 @@
 `timescale 1ns/1ps
-// tb_group.v -- the composed machine against the E1 world, plus live
-// pokes at the window, census and fork while the cell runs. Sampling
-// convention: outputs read BEFORE the edge (registered state pre-edge),
-// the same convention the CSV batteries use.
+// TGM-0r acceptance: 4-tap FIR, then the SAME FIR after killing a lane.
 module tb_group;
-    reg clk=0, rst_n=0;
-    always #5 clk = ~clk;
+  localparam W=16, NL=12;
+  reg clk=0, rst_n=0; always #5 clk=~clk;
+  integer errs=0, i, j;
 
-    reg in_valid=0; reg signed [31:0] in_x=0; reg signed [31:0] thresh=100;
-    reg wr_valid=0; reg [15:0] wr_addr=0;
-    reg rd_valid=0; reg [15:0] rd_addr=0; reg wr_clear=0;
-    reg cen_new=0, cen_valid=0, cen_ovf=0; reg signed [31:0] cen_x=0;
-    reg fk_start=0, fk_step=0, fk_cond_valid=0, fk_cond=0;
-    reg [15:0] fk_due=0; reg [3:0] fk_budget=4'd2;
-    wire signed [16:0] slack; wire fork_now, park, ring_full, wake_valid;
-    wire [3:0] parked; wire signed [31:0] wake_val;
-    reg signed [31:0] s_olo=0, s_mlo0=0, s_nlo=0, s_mlo1=0,
-                      s_nhi=0, s_mhi0=0, s_ohi=0, s_mhi1=0;
-    wire seam_valid, seam_ok; wire [1:0] seam_broken;
-    reg signed [31:0] fk_start_val=0, fk_a0=1, fk_a1=3;
+  reg [W-1:0] west=0, east=0;
+  reg cfg_we=0, cfg_delay_en=0;
+  reg [3:0] cfg_lane=0, cfg_ref=0, cfg_dref=0;
+  reg [2:0] cfg_cond=0;
+  reg [W-1:0] cfg_thresh=0, cfg_k=0, cfg_gv=0, cfg_gd1=0, cfg_gd2=0, cfg_state=0;
+  reg [29:0] cfg_ports=0;
+  wire [NL*W-1:0] states; wire [NL-1:0] conds; wire gr;
 
-    wire locked, demote, hold, pred_valid, rd_stale, win_bail;
-    wire cls_valid, cen_bail, join_valid, mem_gr_valid;
-    wire signed [31:0] pred, join_val, acc;
-    wire [7:0] crossings;
-    wire [7:0] k; wire [1:0] cls; wire [15:0] mem_gr_fin;
+  tgm_group #(.W(W),.NLANE(NL),.NCTX(1),.RICHMASK(12'hFFF)) dut (
+    .clk(clk),.rst_n(rst_n),.group_west_in(west),.group_east_in(east),
+    .cfg_we(cfg_we),.cfg_lane(cfg_lane),.cfg_cond(cfg_cond),
+    .cfg_thresh(cfg_thresh),.cfg_ports(cfg_ports),.cfg_k(cfg_k),
+    .cfg_gen_v(cfg_gv),.cfg_gen_d1(cfg_gd1),.cfg_gen_d2(cfg_gd2),
+    .cfg_state(cfg_state),.cfg_delay_en(cfg_delay_en),.cfg_ref_sel(cfg_ref),.cfg_dref_sel(cfg_dref),
+    .states(states),.conds(conds),.group_reduce(gr));
 
-    janus_group DUT (
-        .clk(clk), .rst_n(rst_n),
-        .in_valid(in_valid), .in_x(in_x), .thresh(thresh),
-        .acc(acc), .crossings(crossings),
-        .wr_valid(wr_valid), .wr_addr(wr_addr),
-        .rd_valid(rd_valid), .rd_addr(rd_addr), .wr_clear(wr_clear),
-        .cen_new(cen_new), .cen_valid(cen_valid), .cen_x(cen_x), .cen_ovf(cen_ovf),
-        .fk_start(fk_start), .fk_start_val(fk_start_val), .fk_step(fk_step),
-        .fk_a0(fk_a0), .fk_a1(fk_a1),
-        .fk_cond_valid(fk_cond_valid), .fk_cond(fk_cond),
-        .fk_due(fk_due), .fk_budget(fk_budget),
-        .slack(slack), .fork_now(fork_now), .park(park), .ring_full(ring_full),
-        .parked(parked), .wake_valid(wake_valid), .wake_val(wake_val),
-        .seam_old_lo(s_olo), .seam_mem_lo0(s_mlo0),
-        .seam_new_lo(s_nlo), .seam_mem_lo1(s_mlo1),
-        .seam_new_hi(s_nhi), .seam_mem_hi0(s_mhi0),
-        .seam_old_hi(s_ohi), .seam_mem_hi1(s_mhi1),
-        .seam_valid(seam_valid), .seam_ok(seam_ok), .seam_broken(seam_broken),
-        .locked(locked), .demote(demote), .hold(hold),
-        .pred(pred), .pred_valid(pred_valid), .k(k),
-        .rd_stale(rd_stale), .win_bail(win_bail),
-        .cls_valid(cls_valid), .cls(cls), .cen_bail(cen_bail),
-        .join_valid(join_valid), .join_val(join_val),
-        .mem_gr_valid(mem_gr_valid), .mem_gr_fin(mem_gr_fin)
-    );
+  function [29:0] P; input [2:0] a,b,c,d,e;
+    begin P = {e,e,d,d,c,c,b,b,a,a}; end endfunction
 
-    integer t, pass, fail, fh;
-    integer lock_t, relock_t, demote_t, k_at39, k_after, joins, mem_reqs;
-    integer sum_expect;
-    reg was_locked; reg stale_seen; integer seen_cls;
-    reg signed [31:0] world;
+  // slots: 0=west 1=K 2=self 3=east 4=delay 5=gen 6=tick 7=ref
+  task wr; input [3:0] ln; input [29:0] pk; input [W-1:0] kk;
+          input dly; input [3:0] rf; input [3:0] drf;
+  begin
+    @(negedge clk); cfg_lane=ln; cfg_ports=pk; cfg_k=kk; cfg_delay_en=dly;
+    cfg_ref=rf; cfg_dref=drf; cfg_cond=0; cfg_thresh=0; cfg_gv=0; cfg_gd1=0; cfg_gd2=0;
+    cfg_state=0; cfg_we=1; @(negedge clk); cfg_we=0;
+  end endtask
 
-    task chk(input [511:0] name, input ok);
-      begin
-        if (ok) begin pass=pass+1; $display("  PASS  %0s", name); end
-        else    begin fail=fail+1; $display("  FAIL  %0s", name); end
-      end
-    endtask
+  // 4-tap FIR: lane i does STATE = K_i*delay_i + (west or ref)
+  // A=zero(no self), B=K(slot1), C=delay(slot4), D=west(slot0) or ref(slot7)
+  task fir_normal;
+  begin
+    //     lane  A     B     C     D     E      K    dly ref dref
+    wr(0, P(3'd3,3'd1,3'd4,3'd3,3'd3), 16'd3, 1'b1, 4'd0, 4'd0);
+    wr(1, P(3'd3,3'd1,3'd4,3'd0,3'd3), 16'd1, 1'b1, 4'd0, 4'd0);
+    wr(2, P(3'd3,3'd1,3'd4,3'd0,3'd3), 16'd4, 1'b1, 4'd0, 4'd1);
+    wr(3, P(3'd3,3'd1,3'd4,3'd0,3'd3), 16'd1, 1'b1, 4'd0, 4'd2);
+  end endtask
 
-    function signed [31:0] stream(input integer i);
-      begin
-        if (i < 40) stream = 3 + 5*i + 2*((i*(i-1))/2);
-        else        stream = 1000 - 7*(i-40) + 3*(((i-40)*(i-41))/2);
-      end
-    endfunction
+  // defect: lane 2 dead. Lane 8 becomes the spare, taking lane 1's partial
+  // sum by ref. Lane 3 takes the spare by ref. Coefficients copied verbatim.
+  task fir_remap;
+  begin
+    wr(2, P(3'd3,3'd3,3'd3,3'd3,3'd3), 16'd0, 1'b0, 4'd0, 4'd0); // silenced
+    wr(8, P(3'd3,3'd1,3'd4,3'd7,3'd3), 16'd4, 1'b1, 4'd1, 4'd1); // spare
+    wr(3, P(3'd3,3'd1,3'd4,3'd7,3'd3), 16'd1, 1'b1, 4'd8, 4'd8); // reads spare
+  end endtask
 
-    initial begin
-      sum_expect=0;
-      pass=0; fail=0; lock_t=-1; relock_t=-1; demote_t=-1;
-      k_at39=0; k_after=0; joins=0; mem_reqs=0; was_locked=0; stale_seen=0; seen_cls=-1;
-      fh = $fopen("/tmp/jgroup.csv","w");
-      $fdisplay(fh, "in_valid,in_x,locked,demote,k");
-      repeat (3) @(posedge clk);
-      rst_n = 1;
-      @(posedge clk); #1;   // align, and clear the edge: inputs are
-                            // applied after it, never on it (a value
-                            // applied at the edge is sampled twice)
+  reg [W-1:0] xs [0:13];
+  reg [W-1:0] out1 [0:13];
+  initial begin
+    xs[0]=2; xs[1]=0; xs[2]=7; xs[3]=1; xs[4]=0; xs[5]=3; xs[6]=8;
+    xs[7]=0; xs[8]=4; xs[9]=1; xs[10]=0; xs[11]=0; xs[12]=0; xs[13]=0;
+  end
 
-      for (t=0; t<80; t=t+1) begin
-        world   = stream(t); sum_expect = sum_expect + world;
-        in_valid = 1; in_x = world;
-
-        // live pokes riding alongside the stream
-        wr_valid = (t==10 || t==11); wr_addr = (t==10) ? 16'd100 : 16'd139;
-        rd_valid = (t>=12 && t<=14); rd_addr = 16'd120;
-        cen_new   = (t==2);
-        cen_valid = (t>2 && t<=18); cen_x = 1000 + 7*(t-3);
-        fk_start  = (t==5); fk_start_val = 10;
-        fk_step   = (t>5 && t<=11);
-        fk_cond_valid = (t==12); fk_cond = 1;
-
-        // combinational signals settle before the edge; registered state
-        // is read after it -- the same split the CSV batteries use.
-        @(negedge clk); #1;
-        $fdisplay(fh, "1,%0d,%0d,%0d,%0d", world, locked, demote, k);
-        if (demote && demote_t < 0) demote_t = t-1;
-        if (demote) mem_reqs = mem_reqs + 1;
-        if (t==13 && rd_stale) stale_seen = 1;
-        @(posedge clk); #1;
-        if (locked && !was_locked) begin
-          // v5 registers the cell's outputs: the machine locks at t, and
-          // announces it at t+1.
-          if (lock_t < 0) lock_t = t-1; else if (relock_t < 0) relock_t = t-1;
-        end
-        if (t==39) k_at39 = k;
-        if (t==45) k_after = k;
-        if (join_valid) joins = joins + 1;
-        if (cls_valid) seen_cls = cls;
-        was_locked = locked;
-      end
-      in_valid=0;
-
-      $display("\n=== composed group ===");
-      chk("cell locks at t=3 through the group",            lock_t==3);
-      chk("one demotion, at the world change t=40",         demote_t==40);
-      chk("re-locks at t=43 (three ticks of refit)",        relock_t==43);
-      chk("k climbed to the cap while she was right",       k_at39==16);
-      chk("k halved itself on her betrayal",                k_after<16 && k_after>=8);
-      chk("census classified the affine array",             seen_cls==2);
-      chk("fork joined a future that already ran",          joins>=1);
-      chk("memory was asked exactly once: at the miss",     mem_reqs==1);
-      chk("no spurious window bail",                        win_bail==0);
-      chk("the touch's accumulator saw every sample once",  acc==sum_expect);
-      chk("the touch's comparator counted the crossing",    crossings==1);
-      chk("window flagged the mutated read",               stale_seen==1);
-      $fclose(fh);
-      // ---- the criticality unit and the ring, on the same machine -----
-      // A fork whose consumer is a long way off can wait; one whose deadline
-      // is imminent cannot. The difference is a subtraction, and the machine
-      // holds both numbers already.
-      @(negedge clk);
-      fk_start=1; fk_start_val=77; fk_due=16'd900; fk_budget=4'd0; #1;
-      chk("a distant deadline parks rather than forks", park===1'b1 && fork_now===1'b0);
-      chk("its slack is positive",                      slack > 0);
-      @(posedge clk); #1;
-      chk("the parked fork is holding in the ring",     parked===4'd1);
-
-      @(negedge clk);
-      fk_due=16'd1; #1;
-      chk("an imminent deadline forks instead",         fork_now===1'b1 && park===1'b0);
-      @(posedge clk); #1;
-      fk_start=0;
-
-      @(negedge clk); fk_cond_valid=1; @(posedge clk); #1;
-      chk("resolving wakes the parked fork",            wake_valid===1'b1);
-      chk("it came back with its generator base",       wake_val===77);
-      @(negedge clk); @(posedge clk); #1;               // one wake per resolve
-      fk_cond_valid=0;
-      chk("the ring drained",                           parked===4'd0);
-
-      // ---- the seam check, on the lane -------------------------------
-      // A repair whose seams meet is accepted with four comparisons; one
-      // that is misaligned is rejected by the same four.
-      @(negedge clk);
-      s_olo=1000; s_mlo0=1000; s_nlo=2000; s_mlo1=2000;
-      s_nhi=3000; s_mhi0=3000; s_ohi=4000; s_mhi1=4000;
-      wr_clear=1; @(posedge clk); #1; wr_clear=0;
-      chk("a repair with matching seams is accepted", seam_valid===1'b1 && seam_ok===1'b1);
-
-      @(negedge clk);
-      s_mlo1=2001;                      // the low seam no longer meets
-      wr_clear=1; @(posedge clk); #1; wr_clear=0;
-      chk("a misaligned repair is rejected",          seam_ok===1'b0);
-      chk("and the low seam is named",                seam_broken[0]===1'b1);
-
-      $display("\n  %0d/%0d pass", pass, pass+fail);
-      if (fail==0) $display("  GROUP PASS"); else $display("  GROUP FAIL");
-      $finish;
+  initial begin
+    #12 rst_n=1;
+    fir_normal;
+    for (i=0;i<14;i=i+1) begin
+      west = xs[i]; @(negedge clk);
+      out1[i] = states[3*W +: W];
     end
+    $display("  FIR normal  :");
+    for (i=0;i<14;i=i+1) $write(" %0d", out1[i]); $display("");
+
+    // reset and rerun with the remap
+    rst_n=0; @(negedge clk); @(negedge clk); rst_n=1; @(negedge clk);
+    fir_normal; fir_remap;
+    $display("  FIR remapped:");
+    for (i=0;i<14;i=i+1) begin
+      west = xs[i]; @(negedge clk);
+      if (states[3*W +: W] !== out1[i]) errs=errs+1;
+      $write(" %0d", states[3*W +: W]);
+    end
+    $display("");
+    // check against the mathematical reference, not just self-consistency
+    begin : refchk
+      integer n,k,acc,rerr; rerr=0;
+      for (n=0;n<9;n=n+1) begin
+        acc=0;
+        for (k=0;k<4;k=k+1)
+          if (n-k >= 0) acc = acc + ((k==0)?3:(k==1)?1:(k==2)?4:1) * xs[n-k];
+        if (out1[n+5] !== acc[W-1:0]) begin
+          rerr=rerr+1;
+          $display("  y[%0d] got %0d want %0d", n, out1[n+5], acc); end
+      end
+      if (rerr==0) $display("  FIR exact against y[n]=3x[n]+x[n-1]+4x[n-2]+x[n-3], lag 5");
+      else errs=errs+rerr;
+    end
+    if (errs==0) $display("\n  PASS  FIR exact, and identical with lane 2 dead.");
+    else $display("\n  FAIL  %0d mismatches", errs);
+    $display("  group_reduce = %0b", gr);
+    $finish;
+  end
 endmodule

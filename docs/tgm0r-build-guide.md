@@ -297,19 +297,14 @@ source oss-cad-suite/environment    # in every new shell
 
 ## 4.3 Get the source
 
-Every file is embedded in Part 12 of the paper. Extract them:
-
-```python
-import re
-s = open('the-temporal-generator-machine.md').read()
-p = s[s.index('# Part 12. Complete Source'):]
-for name, code in re.findall(
-        r'## 12\.\d+ `([^`]+)`.*?```(?:python|verilog)\n(.*?)\n```', p, re.S):
-    open(name, 'w').write(code + '\n')
+```bash
+git clone https://github.com/Spendry/temporal-generator-machine
+cd temporal-generator-machine
 ```
 
-Fifteen files. You need `tgm_lane.v`, `tgm_group.v`, `tb_lane.v`,
-`tb_group.v`, `tgm7.py`, `v9test.py`, `final.py`.
+For this track you need `rtl/tgm_lane.v`, `rtl/tgm_group.v`, `rtl/tb_lane.v`
+and `rtl/tb_group.v`, plus `sim/tgm7.py`, `sim/v9test.py` and `sim/final.py`
+to check the RTL against the reference.
 
 ## 4.4 Simulate before you synthesise
 

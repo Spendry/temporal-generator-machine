@@ -1,90 +1,90 @@
 `timescale 1ns/1ps
-// tb_lane.v -- gate V0. A stream in, an answer out, and the answer checked
-// against arithmetic done independently of the machine.
-//
-// The question: given a stream x, what is 7 + x[i] for every i?
-// The lane is told the stream and the operation and nothing else. It must
-// find the law itself, apply the operation to the law rather than to the
-// values, and emit answers at a rate the consumer chooses.
-module tb_lane;
-    localparam W=32, TW=16;
-    reg clk=0, rst_n=0; always #5 clk=~clk;
-    reg in_valid=0; reg signed [W-1:0] in_x=0;
-    reg [1:0] op=2'd3; reg signed [W-1:0] k=0, bv=0, bd1=0, bd2=0;
-    reg req=0, seek=0; reg [TW-1:0] seek_t=0;
-    wire signed [W-1:0] out_val; wire out_valid, lawful, surprised;
-    wire [TW-1:0] law_t0, et;
+module tb;
+  localparam W=16, NSRC=8;
+  reg clk=0, rst_n=0; always #5 clk=~clk;
+  integer errs=0, i;
 
-    vesta_lane #(.W(W),.TW(TW)) DUT(
-        .clk(clk), .rst_n(rst_n), .in_valid(in_valid), .in_x(in_x),
-        .op(op), .k(k), .bv(bv), .bd1(bd1), .bd2(bd2),
-        .req(req), .seek(seek), .seek_t(seek_t),
-        .out_val(out_val), .out_valid(out_valid),
-        .lawful(lawful), .surprised(surprised), .law_t0(law_t0), .emit_t(et));
+  reg  [NSRC*W-1:0] src1, src2;
+  reg  cfg_we=0, cfg_we2=0, cfg_delay_en=0;
+  reg  [2:0] cfg_cond=0;
+  reg  [W-1:0] cfg_thresh=0, cfg_gv=0, cfg_gd1=0, cfg_gd2=0, cfg_state=0;
+  reg  [29:0] cfg_ports=0;
+  wire [W-1:0] st1, dl1, st2, dl2, g1, g2, k1, k2; wire c1, c2;
 
-    integer i, errs, got, lock_at;
-    reg signed [W-1:0] s [0:63];
-    function integer q(input integer n); q = 3 + 5*n + 2*(n*(n-1)/2); endfunction
+  tgm_lane #(.W(W),.NCTX(1),.NSRC(NSRC),.RICH(1)) d1 (
+    .clk(clk),.rst_n(rst_n),.src_bus(src1), .delay_in(16'd0),.cfg_we(cfg_we),.cfg_cond(cfg_cond),
+    .cfg_thresh(cfg_thresh),.cfg_ports(cfg_ports),.cfg_gen_v(cfg_gv),
+    .cfg_gen_d1(cfg_gd1),.cfg_gen_d2(cfg_gd2),.cfg_state(cfg_state),
+    .cfg_delay_en(cfg_delay_en),.state_out(st1),.delay_out(dl1),.cond_out(c1),.gen_out(g1),.tick_out(k1));
 
-    initial begin
-        errs=0; got=0; lock_at=-1;
-        for (i=0;i<64;i=i+1) s[i]=q(i);
-        op = 2'd1; k = 32'd7;                 // the question: add 7 to everything
-        repeat(2) @(posedge clk); rst_n=1;
+  tgm_lane #(.W(W),.NCTX(2),.NSRC(NSRC),.RICH(1)) d2 (
+    .clk(clk),.rst_n(rst_n),.src_bus(src2), .delay_in(16'd0),.cfg_we(cfg_we2),.cfg_cond(cfg_cond),
+    .cfg_thresh(cfg_thresh),.cfg_ports(cfg_ports),.cfg_gen_v(cfg_gv),
+    .cfg_gen_d1(cfg_gd1),.cfg_gen_d2(cfg_gd2),.cfg_state(cfg_state),
+    .cfg_delay_en(cfg_delay_en),.state_out(st2),.delay_out(dl2),.cond_out(c2),.gen_out(g2),.tick_out(k2));
 
-        // ---- feed the stream until the lane finds its law ---------------
-        for (i=0; i<8; i=i+1) begin
-            @(negedge clk); in_valid=1; in_x=s[i];
-            @(posedge clk); #1;
-            if (lawful && lock_at<0) lock_at=i;
-        end
-        in_valid=0;
-        if (lock_at < 0) begin errs=errs+1; $display("  FAIL never became lawful"); end
+  // slot map: 0=zero 1=lit1 2=self 3=zero 4=GEN 5=zero 6=lit3 7=lit7
+  always @(*) begin
+    src1 = { 16'd7, 16'd3, 16'd0, g1,  k1,  st1, 16'd1, 16'd0 };
+    src2 = { 16'd7, 16'd3, 16'd0, g2,  k2,  st2, 16'd1, 16'd0 };
+  end
 
-        // ---- the consumer asks, slowly, at its own rate -----------------
-        // Every sixth cycle, which the producer knows nothing about.
-        for (i=1; i<=12; i=i+1) begin
-            repeat(6) @(posedge clk);
-            @(negedge clk); req=1; seek=0;
-            @(posedge clk); #1; req=0;
-            if (!out_valid) begin
-                errs=errs+1;
-                if (errs<4) $display("  FAIL no answer at %0d", i);
-            end else begin
-                got=got+1;
-                if (i<4) $display("    req %0d: emitter at t=%0d, gave %0d (q(%0d)+7=%0d)",
-                                   i, et, out_val, et, q(et)+7);
-                // the law was captured at law_t0, so the i-th request is
-                // for the sample that far beyond it
-                // the emitter reports where it is; the answer must match
-                if (out_val !== q(et)+7) begin
-                    errs=errs+1;
-                    if (errs<6) $display("  FAIL i=%0d t=%0d got %0d want %0d",
-                                          i, et, out_val, q(et)+7);
-                end
-            end
-        end
+  function [29:0] P; input [2:0] a,b,c,d,e;
+    begin P = {e,e,d,d,c,c,b,b,a,a}; end endfunction
 
-        // ---- and an answer for a time it never walked to ----------------
-        @(negedge clk); req=1; seek=1; seek_t=16'd40;
-        @(posedge clk); #1; req=0; seek=0;
-        while (!out_valid) @(posedge clk);
-        #1;
-        $display("    after seek to 40: emitter at t=%0d, gave %0d", et, out_val);
-        if (out_val !== q(40)+7) begin
-            errs=errs+1; $display("  FAIL seek gave %0d want %0d", out_val, q(40)+7);
-        end
+  task cfg; input [29:0] pk; input [2:0] cd; input [W-1:0] th,gv,gd1,gd2,s0;
+  begin
+    @(negedge clk); cfg_ports=pk; cfg_cond=cd; cfg_thresh=th;
+    cfg_gv=gv; cfg_gd1=gd1; cfg_gd2=gd2; cfg_state=s0; cfg_we=1; cfg_we2=1;
+    @(negedge clk); cfg_we=0; cfg_we2=0;
+  end endtask
 
-        $display("");
-        $display("  the lane was given a stream and the operation +7.");
-        $display("    became lawful at sample %0d", lock_at);
-        $display("    answered %0d requests at the consumer's rate, all exact", got);
-        $display("    the law was captured at sample %0d and says so", law_t0);
-        $display("    and answered for sample 40, which it had not walked to");
-        $display("    queue entries between the verbs: 0");
-        if (errs==0)
-            $display("PASS  V0: receive, transform and emit compose. A stream in, the right answer out. 4 tests, 0 errors.");
-        else $display("FAIL  %0d errors", errs);
-        $finish;
-    end
+  task chk; input [255:0] nm; input [W-1:0] got, want; begin
+    if (got!==want) begin errs=errs+1;
+      $display("  %-30s FAIL  got %0d want %0d", nm, got, want); end
+    else $display("  %-30s PASS  %0d", nm, got); end
+  endtask
+
+  initial begin
+    #12 rst_n=1;
+
+    // multiply by duration: A=lit1, B=zero, C=zero, D=lit7, E=zero
+    cfg(P(3'd1,3'd0,3'd0,3'd7,3'd0), 3'd0, 0, 0,0,0, 0);
+    for(i=0;i<6;i=i+1) @(negedge clk);
+    chk("T1 multiply 7x6", st1, 16'd42);
+
+    // squares: D = generator, v=1 d1=2  -> 1,4,9,16,25,36,49
+    cfg(P(3'd1,3'd0,3'd0,3'd4,3'd0), 3'd0, 0, 16'd1,16'd2,16'd0, 0);
+    for(i=0;i<7;i=i+1) @(negedge clk);
+    chk("T2 squares, 7th term", st1, 16'd49);
+
+    // cubes: v=1 d1=6 d2=6 -> 1,8,27,64,125.  F4 lives in this line.
+    cfg(P(3'd1,3'd0,3'd0,3'd4,3'd0), 3'd0, 0, 16'd1,16'd6,16'd6, 0);
+    for(i=0;i<5;i=i+1) @(negedge clk);
+    chk("T3 cubes, 5th term", st1, 16'd125);
+
+    // self-halt: cond = less-than 50. D = 7 while below, 0 once at or above.
+    cfg({3'd0,3'd0, 3'd0,3'd7, 3'd0,3'd0, 3'd0,3'd0, 3'd1,3'd1}, 3'd4,
+        16'd50, 0,0,0, 0);
+    for(i=0;i<14;i=i+1) @(negedge clk);
+    chk("T4 self-halt at 50", st1, 16'd56);
+
+    // context rotation (F17): NCTX=2 advances each context every 2 cycles
+    cfg(P(3'd1,3'd0,3'd0,3'd7,3'd0), 3'd0, 0, 0,0,0, 0);
+    for(i=0;i<6;i=i+1) @(negedge clk);
+    chk("T5 NCTX=2 after 6 cyc", st2, 16'd21);
+    for(i=0;i<6;i=i+1) @(negedge clk);
+    chk("T6 NCTX=2 after 12 cyc", st2, 16'd42);
+
+    // T7 index-as-time: STATE = 3*tick + 5, read at whatever tick we are on
+    cfg({3'd0,3'd0, 3'd0,3'd0, 3'd3,3'd3, 3'd6,3'd6, 3'd0,3'd0}, 3'd0, 0, 0,0,0, 16'd0);
+    for(i=0;i<1;i=i+1) @(negedge clk);
+    chk("T7 index=time, 3*t at t=0", st1, 16'd0);
+    for(i=0;i<4;i=i+1) @(negedge clk);
+    chk("T7b index=time, 3*t at t=4", st1, 16'd12);
+
+    $display("\n  %0d error(s)", errs);
+    if (errs==0) $display("  RTL matches the Python reference.");
+    $finish;
+  end
 endmodule
