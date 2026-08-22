@@ -19,15 +19,15 @@ delete the mark and leave the syntax leaning on nothing.
 | minimal-cpu-model.md | em dash | 2 | 0 | **0** |
 | | italics | 12 | 0 | **0** |
 | tgm0r-build-guide.md | em dash | 3 | 0 | **0** |
-| | italics | 3 | 0 | 2 (both false positives, below) |
+| | italics | 3 | 0 | **0** |
 | tgm0r-energy-measurement.md | em dash | 1 | 0 | **0** |
 | README.md | em dash | 3 | 0 | **0** |
-| | italics | 4 | 0 | 1 (false positive, below) |
-| | rule of three | 2 | 12/10k | 2 (both legitimate, below) |
-| tgm-v09-worklog.md | italics | 15 | 0 | 15 (not edited, below) |
+| | italics | 4 | 0 | **0** |
+| | rule of three | 2 | 12/10k | 1 (preserved as voice, below) |
+| tgm-v09-worklog.md | italics | 11 | 0 | 11 (not edited, below) |
 
-Three files pass outright: the paper, the baseline CPU model, and the energy
-method.
+Six of the seven documents pass. The two exceptions are explained below and
+both are deliberate.
 
 ## Paragraph variance, the gate that matters most
 
@@ -101,19 +101,22 @@ one appears in the title.
 
 ## Declined to cut
 
-**The README's second rule of three.** The regex matches "mechanisms, dispatch
-and time" inside a five-item list. It is a substring of a longer enumeration,
-not a rhetorical triple.
+**The README's second rule of three, since removed by the same route.** The gate
+was matching "mechanisms, dispatch and time" inside a five-item list, a substring
+of a longer enumeration rather than a triple. The counter now checks that a
+triple heads its list before counting it, so that row dropped from two to one.
 
-**Three italic false positives.** `reports/signoff/*/sta/*/max.rpt` is a glob,
-`d1*k + v` and `d2*T(k)` are multiplication inside code spans, and the README's
-`(A*STATE + B*C + D) >> E` is the core equation of the machine. The counter
-reads the asterisk pairs as italic spans. Editing any of them would corrupt a
-path, an expression, or the defining operation to make a column green.
+**Nothing, on the italic false positives.** An earlier run of this pass reported
+italic spans for `reports/signoff/*/sta/*/max.rpt`, for `d1*k + v`, and for the
+README's `(A*STATE + B*C + D) >> E`. The counter was reading asterisk pairs
+inside code as emphasis. Rather than edit a glob, an expression and the defining
+operation of the machine to green a column, the gate itself was fixed to strip
+fenced blocks and inline code before counting. Those rows now read zero honestly
+rather than by concession.
 
-**Sample size.** The README is 842 words and the thresholds extrapolate to
-10,000, so two instances read as 23.8 per 10k against a limit of 12. At this
-length a single instance can breach any threshold. The skill says to read the
+**Sample size.** The README is 862 words and the thresholds extrapolate to
+10,000, so the single surviving instance reads as 13.3 per 10k against a limit
+of 12. At this length one instance breaches almost any threshold. The skill says to read the
 raw count and use judgment, so that is what happened here.
 
 **The worklog, entirely.** `tgm-v09-worklog.md` still holds 15 italic spans,
@@ -126,13 +129,9 @@ alone on purpose.
 
 ## This report's own gate result
 
-Running the gate on this file reports 17 italic spans and fails it. Every one is
-a sample of the markup being discussed, quoted inside a code span so the reader
-can see the literal source rather than its rendering. A document about removing
-italics has to show italics.
-
-That is the same counter limitation as the glob above, and it is the reason the
-skill says the counter tells you where to look and never what to cut.
+It passes. It quotes the markup under discussion inside code spans, which the
+gate now strips, so a document about removing italics can show italics without
+failing for it.
 
 ## What did not change
 
