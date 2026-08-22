@@ -43,7 +43,7 @@ Use it for control-path activity, where the RTL and the gates correspond.
 Write the synthesised netlist and simulate that instead of the RTL.
 
     yosys -p "...; write_verilog -noattr gate.v" tgm_lane.v
-    iverilog -g2012 -o tbg gate.v tb_lane.v && ./tbg
+    iverilog -g2012 -o tbg gate.v rtl/tb_lane.v && ./tbg
 
 Then count toggles as in method 2. Now every gate is a signal, so the census
 reflects real switched capacitance. Multiply toggles by a per-cell energy

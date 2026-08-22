@@ -988,34 +988,36 @@ This is a variant within the configuration-resident category, distinguished by g
 
 # Part 10. Files
 
-**Everything needed to understand, verify and build the project is embedded in Part 12.** This document is self-sufficient. The table below marks which files are reproduced in full and which are development archaeology, kept only in the worklog.
+**Everything needed to understand, verify and build the project is embedded in Part 12.**
+
+The repo is laid out as `sim/` (the current simulator and everything that runs against it), `analysis/` (costing and baselines), `versions/` (earlier simulators, kept because the regression and explanatory suites still run against them), `rtl/` (Verilog), and `docs/`. Run scripts from the repo root, for example `python3 sim/v9test.py`. This document is self-sufficient. The table below marks which files are reproduced in full and which are development archaeology, kept only in the worklog.
 
 | File | Contents |
 |---|---|
-| `tgm7.py` **(in Part 12)** | Reference simulator. **Golden reference for RTL.** |
-| `v9test.py` **(in Part 12)** | 17-test acceptance battery |
-| `cpu.py` **(in Part 12)** | Multi-group machine, F16 scaling |
-| `maxmac.py` **(in Part 12)** | TGM-2 maximum-throughput analysis, F19 |
-| `final.py` **(in Part 12)** | **TGM-0r and TGM-5 acceptance battery, 16/16** |
-| `stack.py` **(in Part 12)** | Stack and dispatch verification, §4.6 rescore |
-| `timeaddr.py` **(in Part 12)** | Time-as-address tests, §4.6.1 |
-| `general.py` **(in Part 12)** | Capability scorecard against a general-purpose processor |
-| `rns.py` | Residue arithmetic, tested and rejected. Part 11. |
-| `fairbase.py` | Corrected baselines: SIMD, per-transistor, energy. §6.3 |
-| `energy.py` | Energy budget by bucket: instruction, arithmetic, data |
-| `shunt.py` **(in Part 12)** | Multiplier demand census and split-lane costing, F20 and F21 |
-| `tgm_lane.v` **(in Part 12)** | **Synthesizable lane in Verilog.** Simulated, matches the reference |
-| `tgm_group.v` **(in Part 12)** | Twelve-lane interconnect. TGM-0r. |
-| `tb_group.v` **(in Part 12)** | FIR plus defect remap, both verified |
-| `tb_lane.v` **(in Part 12)** | Verilog testbench, **8 tests, 0 errors** under Icarus |
-| `ghz4.py`, `calib.py` | Timing budget and FO4 calibration, F17 and F18 |
-| `legacy.py` **(in Part 12)** | Self-healing scrub, defect remap, constant-function store |
-| `tgm6.py`, `v8test.py` | One-cell explanatory model |
-| `tgm5.py` | Coefficient formulation, recoverability audit |
-| `tgm4.py`, `regress.py`, `collatz.py` | Correspondent, full regression, Collatz measurement |
-| `tgm3.py`, `phase.py`, `anti.py` | Phase and coprime periods, adversarial comparison |
-| `tgm2.py`, `tgm.py`, `corr.py`, `audit.py` | Earlier simulators and analyses |
-| `tgm-v09-worklog.md` | Full unedited development log |
+| `sim/tgm7.py` **(in Part 12)** | Reference simulator. **Golden reference for RTL.** |
+| `sim/v9test.py` **(in Part 12)** | 17-test acceptance battery |
+| `sim/cpu.py` **(in Part 12)** | Multi-group machine, F16 scaling |
+| `analysis/maxmac.py` **(in Part 12)** | TGM-2 maximum-throughput analysis, F19 |
+| `sim/final.py` **(in Part 12)** | **TGM-0r and TGM-5 acceptance battery, 16/16** |
+| `sim/stack.py` **(in Part 12)** | Stack and dispatch verification, §4.6 rescore |
+| `sim/timeaddr.py` **(in Part 12)** | Time-as-address tests, §4.6.1 |
+| `analysis/general.py` **(in Part 12)** | Capability scorecard against a general-purpose processor |
+| `sim/rns.py` | Residue arithmetic, tested and rejected. Part 11. |
+| `analysis/fairbase.py` | Corrected baselines: SIMD, per-transistor, energy. §6.3 |
+| `analysis/energy.py` | Energy budget by bucket: instruction, arithmetic, data |
+| `sim/shunt.py` **(in Part 12)** | Multiplier demand census and split-lane costing, F20 and F21 |
+| `rtl/tgm_lane.v` **(in Part 12)** | **Synthesizable lane in Verilog.** Simulated, matches the reference |
+| `rtl/tgm_group.v` **(in Part 12)** | Twelve-lane interconnect. TGM-0r. |
+| `rtl/tb_group.v` **(in Part 12)** | FIR plus defect remap, both verified |
+| `rtl/tb_lane.v` **(in Part 12)** | Verilog testbench, **8 tests, 0 errors** under Icarus |
+| `analysis/ghz4.py`, `analysis/calib.py` | Timing budget and FO4 calibration, F17 and F18 |
+| `sim/legacy.py` **(in Part 12)** | Self-healing scrub, defect remap, constant-function store |
+| `versions/tgm6.py`, `versions/v8test.py` | One-cell explanatory model |
+| `versions/tgm5.py` | Coefficient formulation, recoverability audit |
+| `versions/tgm4.py`, `versions/regress.py`, `versions/collatz.py` | Correspondent, full regression, Collatz measurement |
+| `versions/tgm3.py`, `versions/phase.py`, `versions/anti.py` | Phase and coprime periods, adversarial comparison |
+| `versions/tgm2.py`, `versions/tgm.py`, `versions/corr.py`, `versions/audit.py` | Earlier simulators and analyses |
+| `docs/tgm-v09-worklog.md` | Full unedited development log |
 
 ---
 

@@ -314,8 +314,8 @@ Fifteen files. You need `tgm_lane.v`, `tgm_group.v`, `tb_lane.v`,
 ## 4.4 Simulate before you synthesise
 
 ```bash
-iverilog -g2012 -o tbl tgm_lane.v tb_lane.v && ./tbl
-iverilog -g2012 -o tbg tgm_lane.v tgm_group.v tb_group.v && ./tbg
+iverilog -g2012 -o tbl rtl/tgm_lane.v rtl/tb_lane.v && ./tbl
+iverilog -g2012 -o tbg rtl/tgm_lane.v rtl/tgm_group.v rtl/tb_group.v && ./tbg
 ```
 
 Expected: 8 tests and 0 errors from the lane, and

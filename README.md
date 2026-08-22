@@ -18,17 +18,17 @@ multiply-accumulate throughput of an AVX-512 core** — which is the honest way 
 it, because per *core* the same comparison goes the other way. Part 6.3 of the paper
 gives both directions and says which to trust.
 
-**Read the paper: [the-temporal-generator-machine.md](the-temporal-generator-machine.md)**
+**Read the paper: [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md)**
 
 ## Start here
 
 | Document | What it is |
 |---|---|
-| [the-temporal-generator-machine.md](the-temporal-generator-machine.md) | **The paper.** Self-contained; all source reproduced in Part 12. |
-| [tgm0r-build-guide.md](tgm0r-build-guide.md) | **Start here to build.** Three tracks, walkthroughs, shopping list. |
-| [tgm0r-energy-measurement.md](tgm0r-energy-measurement.md) | Five ways to measure energy, and which one fails. |
-| [tgm-v09-worklog.md](tgm-v09-worklog.md) | Unedited development log, all 23 versions. |
-| [minimal-cpu-model.md](minimal-cpu-model.md) | The baseline. An 8-bit von Neumann machine specified down to its eight components, written to understand what a CPU is before designing one. This is what the TGM argues against. |
+| [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md) | **The paper.** Self-contained; all source reproduced in Part 12. |
+| [tgm0r-build-guide.md](docs/tgm0r-build-guide.md) | **Start here to build.** Three tracks, walkthroughs, shopping list. |
+| [tgm0r-energy-measurement.md](docs/tgm0r-energy-measurement.md) | Five ways to measure energy, and which one fails. |
+| [tgm-v09-worklog.md](docs/tgm-v09-worklog.md) | Unedited development log, all 23 versions. |
+| [minimal-cpu-model.md](docs/minimal-cpu-model.md) | The baseline. An 8-bit von Neumann machine specified down to its eight components, written to understand what a CPU is before designing one. This is what the TGM argues against. |
 
 If you read one section, read **Part 3**. Its twenty-three findings are the transferable
 result and they hold whether or not this machine is ever built. Several were found by
@@ -43,9 +43,9 @@ that stood for six versions and was wrong by a factor of 15).
 Python 3 and Icarus Verilog. No other dependencies, no install step.
 
 ```
-python3 v9test.py     # 17-test acceptance battery
-python3 final.py      # 16-test TGM-0r and TGM-5 battery
-iverilog -g2012 -o tb tgm_lane.v tgm_group.v tb_group.v && ./tb
+python3 sim/v9test.py     # 17-test acceptance battery
+python3 sim/final.py      # 16-test TGM-0r and TGM-5 battery
+iverilog -g2012 -o tb rtl/tgm_lane.v rtl/tgm_group.v rtl/tb_group.v && ./tb
 ```
 
 ```
@@ -73,28 +73,24 @@ below are the whole of Part 6.2.
 
 | Run this | Suite | Result |
 |---|---|---|
-| `v9test.py` | Build target | 17/17 |
-| `final.py` | TGM-0r and TGM-5, including random access | 16/16 |
-| `legacy.py` | Recovered mechanisms: self-healing scrub, defect remap, constant store | 6/6 |
-| `v8test.py` | Explanatory one-cell model | 12/12 |
-| `regress.py` | Historical regression across versions | 15/15 |
-| `collatz.py` | Collatz against true trajectory length | 5/6 — 871 overflows 16-bit, exact at 24-bit |
+| `sim/v9test.py` | Build target | 17/17 |
+| `sim/final.py` | TGM-0r and TGM-5, including random access | 16/16 |
+| `sim/legacy.py` | Recovered mechanisms: self-healing scrub, defect remap, constant store | 6/6 |
+| `versions/v8test.py` | Explanatory one-cell model | 12/12 |
+| `versions/regress.py` | Historical regression across versions | 15/15 |
+| `versions/collatz.py` | Collatz against true trajectory length | 5/6 — 871 overflows 16-bit, exact at 24-bit |
 
-**The machine.** `tgm7.py` is the reference simulator and the golden reference for the
-RTL. `tgm_lane.v` and `tgm_group.v` are the synthesizable lane and the twelve-lane
-interconnect, with `tb_lane.v` and `tb_group.v` as their testbenches.
+### Where things live
 
-**Costing and analysis.** `fairbase.py` corrects the baselines to SIMD and per-transistor
-(§6.3). `energy.py` splits the budget into instruction, arithmetic, and data. `shunt.py`
-is the multiplier demand census behind F20 and F21. `maxmac.py` is the throughput ceiling
-(F19). `calib.py` and `ghz4.py` ground the FO4 timing (F17, F18). `cpu.py` is the
-multi-group scaling model (F16). `stack.py` and `timeaddr.py` test dispatch and
-time-as-address (§4.6, §4.6.1). `general.py` scores the design against a general-purpose
-processor. `rns.py` is residue arithmetic — tested and rejected, and Part 11 says why.
+| Folder | What's in it |
+|---|---|
+| [`docs/`](docs/) | The paper, the build guide, the energy method, the worklog, and the baseline CPU. |
+| [`rtl/`](rtl/) | `tgm_lane.v` and `tgm_group.v`, the synthesizable lane and twelve-lane interconnect, with their testbenches. |
+| [`sim/`](sim/) | `tgm7.py`, the reference simulator and golden reference for the RTL, plus everything that runs against it: the two acceptance batteries, the recovered mechanisms, dispatch and time-as-address tests, the multiplier census, and the rejected residue variant. |
+| [`analysis/`](analysis/) | Costing and baselines. Corrected SIMD and per-transistor comparisons, the energy budget by bucket, the FO4 timing calibration, the throughput ceiling, and the capability scorecard. |
+| [`versions/`](versions/) | Earlier simulators, `tgm.py` through `tgm6.py`. Kept because the regression and explanatory suites above still run against them, not for nostalgia. |
 
-**Earlier simulators**, kept because the regression and explanatory suites above still run
-against them: `tgm.py`, `tgm2.py`, `tgm3.py`, `tgm4.py`, `tgm5.py`, `tgm6.py`, plus
-`phase.py`, `anti.py`, `corr.py`, and `audit.py`.
+Run scripts from the repo root; each resolves its own imports.
 
 ## Status, stated plainly
 
