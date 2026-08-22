@@ -22,3 +22,7 @@ venv/
 tb
 tb_lane
 tb_group
+
+# Prose gate reports are a working artifact of the editing pass, not part of
+# the published work. Generated next to the manuscript, never committed.
+prose-gate-report.md
