@@ -687,8 +687,6 @@ Every design in Part 5 is still best deployed as a coprocessor beside a host tha
 
 # Part 5. The Designs
 
-**Build instructions live in a companion file, `tgm0r-build-guide.md`.** This part describes what the designs are; that file describes how to make one.
-
 Four configurations. TGM-0 is what to build first. The others follow from the same lane.
 
 ## 5.1 TGM-0r · the minimum viable machine
@@ -707,7 +705,7 @@ Four configurations. TGM-0 is what to build first. The others follow from the sa
 | Contexts | 2 |
 | Generator | Degree 2 per lane, plus one group generator |
 | Ports | 5 conditional, 8 sources each |
-| Target | Lattice ECP5-25F, fully open toolchain. See `tgm0r-build-guide.md`. |
+| Target | Lattice ECP5-25F, fully open toolchain. |
 | Estimated | ~5,000 LUTs, 1 DSP block, 200 to 400 MHz |
 
 **Nothing new is added to the lane.** The random-access unit is only a wiring pattern over the existing
