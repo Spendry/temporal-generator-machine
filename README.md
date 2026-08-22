@@ -15,7 +15,7 @@ spends roughly ten to twenty times the energy of an integer add on the fetch, de
 and control that surround it; this design pays that bill once, at configuration, and
 nothing in the steady state. At equal transistor budget the result is **about 46x the
 multiply-accumulate throughput of an AVX-512 core**. That is the honest way to state it,
-because per *core* the same comparison goes the other way. Part 6.3 of the paper
+because the comparison per core goes the other way. Part 6.3 of the paper
 gives both directions and says which to trust.
 
 **Read the paper: [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md)**
@@ -24,11 +24,12 @@ gives both directions and says which to trust.
 
 | Document | What it is |
 |---|---|
-| [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md) | **The paper.** The whole argument, the evidence standard, and the error log. |
+| [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md) | **The paper.** The whole argument, and the error log that comes with it. |
 | [tgm0r-build-guide.md](docs/tgm0r-build-guide.md) | **Start here to build.** Three tracks, walkthroughs, shopping list. |
 | [tgm0r-energy-measurement.md](docs/tgm0r-energy-measurement.md) | Five ways to measure energy, and which one fails. |
 | [tgm-v09-worklog.md](docs/tgm-v09-worklog.md) | Unedited development log, all 23 versions. |
 | [minimal-cpu-model.md](docs/minimal-cpu-model.md) | The baseline. An 8-bit von Neumann machine specified down to its eight components, written to understand what a CPU is before designing one. This is what the TGM argues against. |
+| [prose-gate-report.md](docs/prose-gate-report.md) | What the prose pass changed, what it preserved as voice, and what it declined to cut. |
 
 If you read one section, read **Part 3**. Its twenty-three findings are the transferable
 result and they hold whether or not this machine is ever built. Several were found by
@@ -100,8 +101,8 @@ the author chose**, and Part 6.1 lists which figures are asserted rather than
 measured, including every energy figure and every von Neumann baseline.
 
 One claim has been measured directly: synthesising both lane variants to gates gives a
-2.52x area ratio at 32-bit width. The paper is explicit that this is a per-lane *area*
-ratio and not the per-operation *energy* ratio quoted elsewhere, and that earlier text
+2.52x area ratio at 32-bit width. The paper is explicit that this is a per-lane area
+ratio and not the per-operation energy ratio quoted elsewhere, and that earlier text
 conflated the two. An RTL toggle census on the same variants read 1.13x; that number is
 wrong, and `tgm0r-energy-measurement.md` explains why RTL toggle counting cannot measure
 a multiplier claim.

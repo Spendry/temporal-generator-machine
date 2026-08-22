@@ -67,7 +67,7 @@ runs 10 to 100x an ASIC's and is dominated by routing.
 
 Put a sense resistor on the FPGA core rail. Measure three states:
 
-1. Held in reset — this is your leakage and clock-tree floor.
+1. Held in reset. This is your leakage and clock-tree floor.
 2. Running the FIR with all-rich lanes.
 3. Running the same FIR with cheap lanes.
 

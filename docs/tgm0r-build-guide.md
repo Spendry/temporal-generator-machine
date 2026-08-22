@@ -15,7 +15,7 @@ You asked whether we are building this architecture or the closest available
 approximation. The answer depends on which track you take, and they are not
 the same thing.
 
-## Track A · FPGA — this is an **emulation**, not the architecture
+## Track A · FPGA: an **emulation**, not the architecture
 
 An FPGA does not contain your lane. It contains a fabric that behaves like it.
 
@@ -33,7 +33,7 @@ remap works, and you get a real Fmax for this implementation on this fabric.
 **Does not prove:** anything in Part 5 of the paper. Not clock, not area,
 not energy.
 
-## Track B · OpenLane + sky130 — this **is** the architecture
+## Track B · OpenLane + sky130: this **is** the architecture
 
 Free, open source, no hardware, no fabrication. It synthesises your Verilog
 against a real standard-cell library, places it, routes it, and reports area
@@ -47,7 +47,7 @@ properly, and whether the 6 FO4 stage was achievable.
 **Does not prove:** anything about a 5nm process directly. 130nm scales, but
 you have to say you are scaling.
 
-## Track C · Tiny Tapeout — **silicon**
+## Track C · Tiny Tapeout: **silicon**
 
 Around $150 for one tile plus a demo board, roughly $50 per extra tile.
 Skywater 130nm, one tile is about 160 x 100 um, holding on the order of 1,000
@@ -474,4 +474,4 @@ they mean.
 
 ---
 
-*Released under CC BY 4.0.*
+Released under CC BY 4.0.

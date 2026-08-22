@@ -3,7 +3,7 @@ Minimal CPU Model
 
 **Version:** 0.1 **Status:** Living document. Update on each design decision. **Scope:** The smallest machine that computes. Nothing added for speed.
 
-* * *
+---
 
 1. The Machine at a Glance
 
@@ -39,7 +39,7 @@ Concrete numbers, so every later claim has something to attach to.
 
 ADD and NAND cover the rest. NOT x is x NAND x. AND is NAND then NOT. Subtraction is NOT plus one, then ADD. Multiplication is a loop of ADD. Every arithmetic operation you know is a program written over these two.
 
-* * *
+---
 
 2. The Eight Components
 
@@ -59,7 +59,7 @@ Each entry gives what the part is, what it does on a given cycle, what it touche
 
 **Why it is required:** Without an edge, the machine has no notion of "next." Logic still computes, but nothing ever commits, so the machine holds one settled state forever.
 
-* * *
+---
 
 ### 2.2 Program Counter
 
@@ -73,7 +73,7 @@ Each entry gives what the part is, what it does on a given cycle, what it touche
 
 **Why it is required:** Sequence. The PC is the only reason instruction 3 follows instruction 2, and the only reason a program can loop.
 
-* * *
+---
 
 ### 2.3 Memory
 
@@ -87,7 +87,7 @@ Each entry gives what the part is, what it does on a given cycle, what it touche
 
 **Why it is required:** The machine needs somewhere to keep the program that is not the machine. Registers alone give you a fixed circuit, not a computer.
 
-* * *
+---
 
 ### 2.4 Instruction Register and Decoder
 
@@ -103,7 +103,7 @@ The decoder stores nothing. The meaning of opcode 011 lives in which AND gate it
 
 **Why it is required:** Without it, the fetched word is a number nobody acts on.
 
-* * *
+---
 
 ### 2.5 ALU
 
@@ -119,7 +119,7 @@ The adder is the slow path. Carry from bit 0 must propagate to bit 7 before the 
 
 **Why it is required:** Add and NAND together are functionally complete over the integers. Remove either one and whole classes of program become unwritable.
 
-* * *
+---
 
 ### 2.6 Accumulator
 
@@ -135,7 +135,7 @@ Every arithmetic instruction in this machine reads the ACC and writes the ACC. T
 
 **Why it is required:** The ALU is combinational and forgets its answer the moment its inputs change. Something has to hold the result between steps.
 
-* * *
+---
 
 ### 2.7 Control Lines
 
@@ -165,7 +165,7 @@ The ring counter holds which of T0 through T3 is active. It advances on every cl
 
 **Why it is required:** The parts are otherwise inert boxes with no relationship to each other. The control lines are the relationship.
 
-* * *
+---
 
 ### 2.8 Reset
 
@@ -179,7 +179,7 @@ The ring counter holds which of T0 through T3 is active. It advances on every cl
 
 **Why it is required:** At power-on, every flip-flop settles to a random value. Without reset the machine starts fetching from an unknown address and runs garbage. Reset is what makes "the first instruction" a defined thing.
 
-* * *
+---
 
 3. How They Interact
 
@@ -231,7 +231,7 @@ The decoder is where the loops meet. It reads a value out of the data loop's mem
 | Control lines + step counter   | 2         | 210         | 14%      |
 | Reset                          | 0         | 30          | 2%       |
 | **CPU total**                  | **23**    | **~1,460**  | **100%** |
-| Memory (off the CPU total)     | 256       | ~1,840      | —        |
+| Memory (off the CPU total)     | 256       | ~1,840      | n/a      |
 
 Total machine state: 23 bits inside the CPU, 256 bits in memory. 279 bits. That number is the complete description of what the machine is doing at any instant. Copy those 279 bits and you have copied the running program, mid-execution, exactly.
 
@@ -239,14 +239,14 @@ Total machine state: 23 bits inside the CPU, 256 bits in memory. 279 bits. That 
 
 | Chip       | Year | Transistors |
 | ---------- | ---- | ----------- |
-| This model | —    | ~1,460      |
+| This model | n/a  | ~1,460      |
 | Intel 4004 | 1971 | 2,300       |
 | MOS 6502   | 1975 | 3,510       |
 | Intel 8086 | 1978 | 29,000      |
 
 The model lands below the 4004, which is the right place for it. The 4004 carried a 4-level address stack, decimal arithmetic, and 46 instructions. Strip those and the numbers converge.
 
-* * *
+---
 
 4. Design Decisions Already Made
 
@@ -274,7 +274,7 @@ Held for later sessions, not blocking:
 * What the first program should be. Candidates: multiply by repeated addition, or count down and stop.
 * Whether input and output are in scope at all, or whether "computes" is satisfied by memory inspection after HLT.
 
-* * *
+---
 
 Changelog
 ---------
