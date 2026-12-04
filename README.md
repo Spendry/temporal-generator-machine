@@ -110,4 +110,4 @@ further design.
 
 ## Credit and license
 
-Sammuel Pendry, developed with Claude (Anthropic). CC BY 4.0.
+S. Pendry, developed with Claude (Anthropic). CC BY 4.0.
