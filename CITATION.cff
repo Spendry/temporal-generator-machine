@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "The Temporal Generator Machine"
+abstract: "A processor that charges for surprise. Control, arithmetic and addressing computed from time. About 46x an AVX-512 core's multiply-accumulate throughput per transistor, a simulator figure against a chosen baseline."
+authors:
+  - family-names: "Pendry"
+    given-names: "S."
+    orcid: "https://orcid.org/0009-0007-3989-0951"
+repository-code: "https://github.com/Spendry/temporal-generator-machine"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+keywords:
+  - "computer-architecture"
+  - "processor-design"
+  - "rtl"
+  - "simulator"
+  - "verilog"
