@@ -20,6 +20,8 @@ gives both directions and says which to trust.
 
 **Read the paper: [the-temporal-generator-machine.md](docs/the-temporal-generator-machine.md)**
 
+Its successor is [Janus](https://github.com/Spendry/janus), which inherits this paper's findings F1 to F23 as ground truth.
+
 ## Start here
 
 | Document | What it is |
